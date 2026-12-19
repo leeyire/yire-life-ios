@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="YIRE Life" />
+  <title>YIRE Life v5.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background-color: #f4f6fb;
+      color: #111827;
+      margin: 0;
+      padding-bottom: 92px;
+    }
+    .dark body {
+      background-color: #0b1120;
+      color: #f3f4f6;
+    }
+
+    body.blind-active .blind-target {
+      filter: blur(6px);
+      user-select: none;
+      transition: filter 0.18s ease;
+    }
+    body.blind-active .blind-target:hover {
+      filter: blur(0px);
+    }
+
+    body.screen-locked {
+      overflow: hidden;
+    }
+    body.screen-locked .app-shell-wrap,
+    body.screen-locked #app-header,
+    body.screen-locked #left-sidebar,
+    body.screen-locked #mobile-bottom-nav,
+    body.screen-locked #pomodoro-drawer {
+      filter: blur(10px);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    #left-sidebar { display: none; }
+    @media (min-width: 768px) {
+      body.pc-dashboard-mode #left-sidebar,
+      body.ipad-dashboard-mode #left-sidebar {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 236px;
+        z-index: 35;
+        transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body.pc-dashboard-mode #app-header,
+      body.ipad-dashboard-mode #app-header,
+      body.pc-dashboard-mode #mobile-bottom-nav,
+      body.ipad-dashboard-mode #mobile-bottom-nav {
+        display: none !important;
+      }
+      body.pc-dashboard-mode .app-shell-wrap,
+      body.ipad-dashboard-mode .app-shell-wrap {
+        padding-left: 236px;
+        transition: padding-left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      body.pc-dashboard-mode.pomo-drawer-open #left-sidebar,
+      body.ipad-dashboard-mode.pomo-drawer-open #left-sidebar {
+        left: 248px;
+      }
+      body.pc-dashboard-mode.pomo-drawer-open .app-shell-wrap,
+      body.ipad-dashboard-mode.pomo-drawer-open .app-shell-wrap {
+        padding-left: 484px;
+      }
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active {
+        display: grid;
+        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+        gap: 1rem;
+        align-items: start;
+      }
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active {
+        display: grid;
+        grid-template-columns: minmax(0, 6.2fr) minmax(0, 4.8fr);
+        gap: 0.85rem;
+        align-items: start;
+      }
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active #pc-right-stack,
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active #pc-right-stack {
+        display: flex !important;
+        flex-direction: column;
+        gap: 1rem;
+      }
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active #tab-routine,
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active #tab-memo,
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active #tab-expense,
+      body.pc-dashboard-mode #dashboard-grid.pc-split-active #tab-goals,
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active #tab-routine,
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active #tab-memo,
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active #tab-expense,
+      body.ipad-dashboard-mode #dashboard-grid.pc-split-active #tab-goals {
+        display: block !important;
+      }
+    }
+
+    body.ipad-dashboard-mode #left-sidebar { width: 214px; }
+    body.ipad-dashboard-mode .app-shell-wrap { padding-left: 214px; }
+    body.ipad-dashboard-mode.pomo-drawer-open #left-sidebar { left: 248px; }
+    body.ipad-dashboard-mode.pomo-drawer-open .app-shell-wrap { padding-left: 462px; }
+    body.ipad-dashboard-mode .calendar-cell-pc { min-height: 74px; padding: 5px; }
+
+    /* 사이드바는 PC/아이패드에서 항상 유지하고, 모바일/위젯 모드에서도 숨기지 않도록 정리 */
+    body.mobile-clean-header .app-shell-wrap { padding-left: 0 !important; }
+    body.mobile-clean-header .main-shell {
+      max-width: 448px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+    body.mobile-clean-header #mobile-bottom-nav { display: flex !important; }
+
+    body.widget-preview-mode #mobile-bottom-nav,
+    body.widget-preview-mode #carryover-section,
+    body.widget-preview-mode #cycle-alert-banner,
+    body.widget-preview-mode #dashboard-decor-section,
+    body.widget-preview-mode #pc-right-stack,
+    body.widget-preview-mode #tab-calendar > div:first-child {
+      display: none !important;
+    }
+    body.widget-preview-mode .app-shell-wrap { padding-left: 0 !important; }
+    body.widget-preview-mode .main-shell {
+      max-width: 390px !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+    }
+
+    #pomodoro-drawer {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    #pomodoro-drawer.drawer-closed {
+      transform: translateX(-115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #pomodoro-drawer.drawer-open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    @media (max-width: 767px) {
+      #pomodoro-drawer {
+        top: auto !important;
+        bottom: 68px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+      }
+    }
+
+    .calendar-cell { min-height: 38px; height: 38px; transition: all 0.15s ease; }
+    .calendar-cell-pc { min-height: 88px; transition: all 0.15s ease; }
+
+    /* 🎨 STYLE & FONT 커스텀 토큰 (기존 레이아웃 구조 유지) */
+    :root {
+      --accent-color: #5244E3;
+      --accent-soft: color-mix(in srgb, var(--accent-color) 12%, transparent);
+      --accent-border: color-mix(in srgb, var(--accent-color) 32%, transparent);
+      --card-opacity: 1;
+    }
+    /* Tailwind indigo 유틸리티를 포인트 색(--accent-color)으로 실제 반영 */
+    .bg-indigo-600,
+    .hover\:bg-indigo-700:hover {
+      background-color: var(--accent-color) !important;
+      border-color: var(--accent-color) !important;
+    }
+    .text-indigo-600,
+    .text-indigo-700,
+    .dark\:text-indigo-300,
+    .dark\:text-indigo-400 {
+      color: var(--accent-color) !important;
+    }
+    .bg-indigo-50,
+    .bg-indigo-100,
+    .dark\:bg-indigo-950\/60 {
+      background-color: var(--accent-soft) !important;
+    }
+    .border-indigo-500,
+    .border-indigo-200,
+    .border-indigo-800 {
+      border-color: var(--accent-border) !important;
+    }
+    .accent-indigo-600 {
+      accent-color: var(--accent-color) !important;
+    }
+    .accent-bg {
+      background-color: var(--accent-color) !important;
+    }
+    .accent-text {
+      color: var(--accent-color) !important;
+    }
+    .accent-border {
+      border-color: var(--accent-color) !important;
+    }
+    .accent-ring {
+      --tw-ring-color: var(--accent-color) !important;
+    }
+    body.bg-pattern-dots {
+      background-image: radial-gradient(rgba(100, 116, 139, 0.25) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+    body.bg-pattern-grid {
+      background-image: linear-gradient(to right, rgba(148, 163, 184, 0.18) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    body.bg-pattern-gingham {
+      background-image: repeating-linear-gradient(0deg, rgba(99, 102, 241, 0.08) 0 14px, transparent 14px 28px),
+                        repeating-linear-gradient(90deg, rgba(99, 102, 241, 0.08) 0 14px, transparent 14px 28px);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-[#f4f6fb] dark:bg-[#0b1120] text-gray-900 dark:text-gray-100 min-h-screen">
+
+  <!-- 🔒 화면 잠금 오버레이 (3분 무입력 자동 잠금, 기존 모달/입력값 유지) -->
+  <div id="lock-screen-overlay" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-gray-900 rounded-3xl shadow-2xl border border-indigo-500/40 p-6 space-y-4 text-center">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 flex items-center justify-center text-2xl">🔒</div>
+      <div>
+        <h2 id="lock-title" class="text-lg font-black">화면이 잠겼어요</h2>
+        <p id="lock-subtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-1">잠금을 풀면 기존 작업 화면이 그대로 유지됩니다.</p>
+      </div>
+      <form onsubmit="submitLockPin(event)" class="space-y-3">
+        <input id="lock-pin-input" type="password" inputmode="numeric" maxlength="12" required placeholder="비밀번호 (PIN) 입력" class="w-full rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-4 py-3 text-center text-base font-bold tracking-widest" />
+        <button type="submit" id="lock-submit-btn" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold">잠금 해제</button>
+      </form>
+      <div class="flex items-center justify-center gap-3 text-[11px] text-gray-400">
+        <button type="button" onclick="openPinResetModal()" class="underline hover:text-indigo-500">비밀번호 변경</button>
+        <span>·</span>
+        <button type="button" onclick="toggleAutoLockEnabled()" id="lock-auto-toggle-label" class="underline hover:text-indigo-500">3분 자동잠금 ON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 좌측 고정 사이드바 (PC / 아이패드) -->
+  <aside id="left-sidebar" class="bg-white/95 dark:bg-gray-900/95 backdrop-blur border-r border-gray-200/80 dark:border-gray-800 px-3 py-4 gap-3 overflow-y-auto">
+    <button type="button" onclick="openTaskModal(selectedDate)" class="w-full py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+      <span>+</span><span>새 일정 추가</span>
+    </button>
+
+    <button type="button" onclick="openProfileModal()" class="w-full flex items-center gap-2.5 px-2 py-2 rounded-2xl hover:bg-gray-100 dark:hover:bg-gray-800/70 transition text-left">
+      <div id="sidebar-profile-avatar" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shadow-sm shrink-0 overflow-hidden border border-indigo-200 dark:border-indigo-700">✓</div>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-1.5">
+          <span id="sidebar-profile-name" class="text-sm font-black tracking-tight truncate">YIRE</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 shrink-0">v5.0</span>
+        </div>
+        <p class="text-[10px] text-gray-500 dark:text-gray-400 truncate">프로필 수정 · 오늘도 행복하게❤️</p>
+      </div>
+    </button>
+
+    <nav class="space-y-1">
+      <button type="button" data-tab="calendar" onclick="switchTab('calendar')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white text-left"><span>📅</span><span>대시보드</span></button>
+      <button type="button" data-tab="routine" onclick="switchTab('routine')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"><span>🔥</span><span>데일리 루틴</span></button>
+      <button type="button" data-tab="memo" onclick="switchTab('memo')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"><span>📝</span><span>빠른메모</span></button>
+      <button type="button" data-tab="expense" onclick="switchTab('expense')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"><span>🔄</span><span>생활주기·지출</span></button>
+      <button type="button" data-tab="goals" onclick="switchTab('goals')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"><span>🎯</span><span>목표</span></button>
+      <button type="button" data-tab="stats" onclick="switchTab('stats')" class="sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left"><span>📊</span><span>통계</span></button>
+    </nav>
+
+    <button id="sidebar-pomo-trigger-btn" type="button" onclick="togglePomodoroSection()" class="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-xs font-bold bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+      <span class="flex items-center gap-1.5"><span>🍅</span><span>집중 타이머</span></span>
+      <span id="pomo-nav-clock" class="tabular-nums">25:00</span>
+    </button>
+
+    <div class="mt-auto pt-3 border-t border-gray-100 dark:border-gray-800 space-y-2">
+      <div class="flex items-center justify-between gap-1.5">
+        <span id="sidebar-points-badge" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">🌱 120P</span>
+        <div class="flex items-center gap-1">
+          <button id="sidebar-blind-btn" type="button" onclick="toggleBlindMode()" class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs flex items-center justify-center">👁️</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-1 text-[10px] font-bold">
+        <button id="view-pc-btn" type="button" onclick="setViewMode('pc')" class="py-1.5 rounded-lg bg-indigo-600 text-white">PC</button>
+        <button id="view-ipad-btn" type="button" onclick="setViewMode('ipad')" class="py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800">아이패드</button>
+        <button id="view-mobile-btn" type="button" onclick="setViewMode('mobile')" class="py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800">아이폰</button>
+        <button id="view-widget-btn" type="button" onclick="setViewMode('widget')" class="py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800">위젯</button>
+      </div>
+      <div class="grid grid-cols-2 gap-1 text-[10px] font-bold">
+        <button type="button" onclick="syncCloud()" class="py-1.5 rounded-lg bg-sky-50 text-sky-700">☁️ 동기화</button>
+        <button type="button" onclick="openBackupModal()" class="py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800">💾 백업</button>
+      </div>
+      <button type="button" onclick="lockScreenNow()" class="w-full py-1.5 rounded-lg text-[10px] font-bold bg-slate-100 dark:bg-slate-800">🔒 지금 잠금 (3분 자동)</button>
+      <button type="button" onclick="openSettingsModal()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 transition">⚙️ 설정 (색상·폰트)</button>
+      <p id="auto-sync-status" class="text-[10px] text-center text-gray-400 truncate">자동 백업: 2초 디바운스</p>
+    </div>
+  </aside>
+
+  <!-- 모바일 상단 헤더 -->
+  <header id="app-header" class="sticky top-0 z-30 bg-white/95 dark:bg-gray-900/95 backdrop-blur border-b border-gray-200/80 dark:border-gray-800">
+    <div class="main-shell max-w-6xl mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="openProfileModal()" class="flex items-center gap-2 min-w-0 text-left">
+          <div id="header-profile-avatar" class="w-9 h-9 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0 overflow-hidden border border-indigo-200 dark:border-indigo-700">✓</div>
+          <div class="min-w-0">
+            <span id="header-profile-name" class="text-base font-extrabold truncate block leading-tight">YIRE</span>
+            <span class="text-[10px] text-gray-400 truncate block">프로필 수정</span>
+          </div>
+        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="lockScreenNow()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm">🔒</button>
+          <button id="quick-blind-btn" type="button" onclick="toggleBlindMode()" class="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm">👁️</button>
+          <button id="toggle-header-tools-btn" type="button" onclick="toggleHeaderTools()" class="w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 text-sm">⚙️</button>
+        </div>
+      </div>
+      <div class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-1.5">
+        <span class="text-[10px] font-bold text-gray-400 shrink-0">화면 모드</span>
+        <div class="grid grid-cols-4 gap-1 flex-1 max-w-xs text-[10px] font-bold">
+          <button type="button" data-mview="pc" onclick="setViewMode('pc')" class="py-1 rounded-lg bg-gray-100 dark:bg-gray-800">PC</button>
+          <button type="button" data-mview="ipad" onclick="setViewMode('ipad')" class="py-1 rounded-lg bg-gray-100 dark:bg-gray-800">아이패드</button>
+          <button type="button" data-mview="mobile" onclick="setViewMode('mobile')" class="py-1 rounded-lg bg-indigo-600 text-white">아이폰</button>
+          <button type="button" data-mview="widget" onclick="setViewMode('widget')" class="py-1 rounded-lg bg-gray-100 dark:bg-gray-800">위젯</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-shell-wrap">
+    <main class="main-shell max-w-6xl mx-auto px-3 sm:px-6 pt-4 space-y-3.5">
+
+      <!-- 🖼️ 첫 대시보드 이미지 꾸미기 섹션 -->
+      <section id="dashboard-decor-section" class="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-3.5 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h2 class="text-xs sm:text-sm font-extrabold">🖼️ 대시보드</h2>
+          <div class="flex items-center gap-1.5">
+            <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800">
+              + 이미지 첨부
+              <input id="decor-image-input" type="file" accept="image/*" multiple onchange="handleDecorImagesUpload(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="clearDecorImages()" class="px-2.5 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">비우기</button>
+          </div>
+        </div>
+        <div id="decor-images-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </section>
+
+      <!-- 🔔 생활 주기 도래/지남 알림 배너 -->
+      <section id="cycle-alert-banner" class="hidden bg-teal-50/90 dark:bg-teal-950/30 border border-teal-200 dark:border-teal-800/60 rounded-2xl p-3.5 shadow-xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0" id="cycle-alert-count">0</span>
+            <p class="text-xs sm:text-sm font-bold text-teal-900 dark:text-teal-200 truncate" id="cycle-alert-title">주기가 돌아온 생활 항목이 있습니다!</p>
+          </div>
+          <button type="button" onclick="switchTab('expense')" class="text-[11px] font-bold text-teal-700 underline shrink-0">전체 주기 관리</button>
+        </div>
+        <div id="cycle-alert-items" class="space-y-1.5"></div>
+      </section>
+
+      <!-- 미완료 할 일 배너 & 리스트 -->
+      <section id="carryover-section" class="bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-3.5 shadow-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0" id="carryover-count-badge">0</span>
+            <p class="text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-200 truncate" id="carryover-summary-text">미완료 할 일이 없습니다.</p>
+          </div>
+          <button type="button" onclick="toggleCarryoverList()" class="text-xs font-bold text-amber-700 shrink-0">
+            <span id="carryover-toggle-label">접기 ▴</span>
+          </button>
+        </div>
+        <div id="carryover-list-box" class="mt-3 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="carryoverAllToToday()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs">오늘로 일괄 이월</button>
+          </div>
+          <div id="carryover-items-container" class="space-y-1.5"></div>
+        </div>
+      </section>
+
+      <div id="dashboard-grid" class="space-y-4 md:space-y-0">
+        <section id="tab-calendar" class="space-y-4">
+          <div class="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-2.5 sm:p-4 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">◀</button>
+                <h2 id="cal-month-title" class="text-lg sm:text-xl font-black tracking-tight px-1">2026년 12월</h2>
+                <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">▶</button>
+                <button type="button" onclick="goToday()" class="ml-1 px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold">오늘</button>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div id="pc-cal-search-wrap" class="hidden relative">
+                  <input id="cal-search-input" type="text" oninput="onCalendarSearch(this.value)" placeholder="🔍 일정 검색... (Ctrl+K)" class="w-40 sm:w-48 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-1.5 text-xs" />
+                </div>
+                <button type="button" onclick="openTaskModal(selectedDate)" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ 할 일 추가</button>
+              </div>
+            </div>
+            <div id="pc-cal-filter-bar" class="hidden flex items-center gap-1.5 overflow-x-auto pb-2 mb-1"></div>
+            <div class="grid grid-cols-7 text-center text-xs font-bold text-gray-500 pb-1.5">
+              <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
+            </div>
+            <div id="calendar-grid" class="grid grid-cols-7 gap-y-0.5"></div>
+          </div>
+
+          <div class="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+            <div class="flex items-start justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 id="selected-day-heading" class="text-base font-extrabold">일정 · 체크리스트</h3>
+                <span id="selected-day-progress" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0/0 (0%)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="group-mode-btn" onclick="toggleGroupByCategory()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">📂 카테고리별</button>
+                <label class="inline-flex items-center gap-1 text-xs font-semibold cursor-pointer">
+                  <input id="hide-completed-check" type="checkbox" onchange="renderDayTasks()" class="rounded text-indigo-600" />
+                  완료 숨김
+                </label>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <div id="selected-day-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500" style="width: 0%;"></div>
+            </div>
+            <div id="category-filter-bar" class="flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+            <form onsubmit="addQuickTask(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5">
+              <select id="quick-task-category" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2.5 py-2 text-xs font-bold">
+                <option value="업무">💼 업무</option>
+                <option value="제출">📤 제출</option>
+                <option value="파트일정">👥 파트일정</option>
+                <option value="개인 일정">📅 개인 일정</option>
+                <option value="개인 할 일" selected>✅ 개인 할 일</option>
+                <option value="생활주기">🔄 생활주기</option>
+              </select>
+              <input id="quick-task-input" type="text" placeholder="할 일을 입력하고 Enter로 추가..." class="flex-1 min-w-[140px] rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs sm:text-sm" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ 추가</button>
+            </form>
+            <div id="day-tasks-list" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <div id="pc-right-stack" class="space-y-4">
+          <section id="tab-routine" class="hidden bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-extrabold">🔥 데일리 루틴</h2>
+              <span id="routine-progress-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-orange-50 text-orange-700">0/0</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">
+              <div id="routine-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500" style="width: 0%;"></div>
+            </div>
+            <form onsubmit="addRoutine(event)" class="flex gap-1.5">
+              <input id="new-routine-input" type="text" placeholder="새 데일리 루틴" class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs sm:text-sm" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-orange-500 text-white text-xs font-bold">+ 추가</button>
+            </form>
+            <div id="routine-list" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
+          </section>
+
+          <section id="tab-memo" class="hidden bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-extrabold">📝 빠른 메모</h2>
+              <span class="text-xs text-gray-400">2초 자동 백업</span>
+            </div>
+            <textarea id="quick-memo-area" oninput="saveQuickMemo()" rows="4" class="w-full rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/70 p-3 text-sm"></textarea>
+          </section>
+
+          <section id="tab-expense" class="hidden space-y-4">
+            <div class="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold">🔄 생활 주기 알림</h2>
+                <span id="cycle-total-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">0건</span>
+              </div>
+              <form onsubmit="addCycleItem(event)" class="grid grid-cols-12 gap-1.5">
+                <input id="cycle-title-input" type="text" required placeholder="예: 손톱 깎기" class="col-span-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2.5 py-2 text-xs" />
+                <div class="col-span-3 flex items-center rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-2">
+                  <input id="cycle-days-input" type="number" min="1" max="365" value="14" required class="w-full bg-transparent py-2 text-xs font-bold text-center" />
+                  <span class="text-[11px] text-gray-400">일</span>
+                </div>
+                <button type="submit" class="col-span-3 rounded-xl bg-teal-600 text-white text-xs font-bold py-2">+ 등록</button>
+              </form>
+              <div id="cycle-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            </div>
+
+            <div class="bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base font-extrabold">🛒 지출 기록</h2>
+                <span id="expense-total-label" class="blind-target text-sm font-black text-rose-600">0원</span>
+              </div>
+              <form onsubmit="addExpense(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input id="expense-title" type="text" required placeholder="내역" class="sm:col-span-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs" />
+                <input id="expense-amount" type="number" required placeholder="금액" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs" />
+                <button type="submit" class="rounded-xl bg-indigo-600 text-white text-xs font-bold py-2">+ 기록</button>
+              </form>
+              <div id="expense-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+            </div>
+          </section>
+
+          <section id="tab-goals" class="hidden bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-3">
+            <h2 class="text-base font-extrabold">🎯 목표 체크리스트</h2>
+            <div class="flex gap-2">
+              <input id="new-goal-input" type="text" placeholder="목표 입력" class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs" />
+              <button type="button" onclick="addGoal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">추가</button>
+            </div>
+            <div id="goals-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
+          </section>
+        </div>
+      </div>
+
+      <section id="tab-stats" class="hidden bg-white dark:bg-gray-900 rounded-3xl border border-gray-200/80 dark:border-gray-800 p-4 shadow-xs space-y-2">
+        <h2 class="text-base font-extrabold">📊 요약 통계</h2>
+        <p id="stats-summary" class="text-sm text-gray-500"></p>
+      </section>
+    </main>
+  </div>
+
+  <!-- 🍅 집중 타이머 -->
+  <aside id="pomodoro-drawer" class="drawer-closed fixed left-3 top-4 z-40 w-[236px] bg-white/95 dark:bg-gray-900/95 border border-rose-200 rounded-3xl shadow-xl overflow-hidden">
+    <div class="px-3.5 py-2.5 bg-gradient-to-r from-rose-500 to-orange-500 text-white flex items-center justify-between">
+      <span class="text-xs font-extrabold">🍅 25분 집중 타이머</span>
+      <button type="button" onclick="togglePomodoroSection()" class="w-6 h-6 rounded-full bg-white/20 text-xs font-bold">✕</button>
+    </div>
+    <div class="p-3.5 space-y-2.5">
+      <p id="pomo-task-label" class="text-[11px] font-semibold bg-rose-50 rounded-xl px-2.5 py-1.5 truncate">집중할 할 일을 선택하세요</p>
+      <div id="pomo-display" class="text-center text-3xl font-black tabular-nums text-rose-600">25:00</div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="togglePomodoro()" id="pomo-start-btn" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">▶ 시작</button>
+        <button type="button" onclick="resetPomodoro()" class="px-3 py-2 rounded-xl bg-gray-100 text-xs font-bold">↺</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 모바일 하단 내비 -->
+  <nav id="mobile-bottom-nav" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-gray-900/95 border-t border-gray-200 px-2 py-1.5 flex items-center justify-around">
+    <button type="button" data-mnav="calendar" onclick="switchTab('calendar')" class="mnav-btn flex flex-col items-center py-1 px-2 text-indigo-600 text-[11px] font-bold"><span>📅</span><span>캘린더</span></button>
+    <button type="button" data-mnav="routine" onclick="switchTab('routine')" class="mnav-btn flex flex-col items-center py-1 px-2 text-gray-500 text-[11px] font-semibold"><span>🔥</span><span>루틴</span></button>
+    <button type="button" data-mnav="memo" onclick="switchTab('memo')" class="mnav-btn flex flex-col items-center py-1 px-2 text-gray-500 text-[11px] font-semibold"><span>📝</span><span>메모</span></button>
+    <button type="button" data-mnav="expense" onclick="switchTab('expense')" class="mnav-btn flex flex-col items-center py-1 px-2 text-gray-500 text-[11px] font-semibold"><span>🔄</span><span>생활·지출</span></button>
+    <button type="button" data-mnav="goals" onclick="switchTab('goals')" class="mnav-btn flex flex-col items-center py-1 px-2 text-gray-500 text-[11px] font-semibold"><span>🎯</span><span>목표</span></button>
+  </nav>
+
+  <!-- 할 일 모달 -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-white dark:bg-gray-900 w-full max-w-md rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-indigo-600 text-white flex items-center justify-between">
+        <h3 id="task-modal-title" class="font-bold text-base">일정 추가</h3>
+        <button type="button" onclick="closeTaskModal()" class="w-8 h-8 rounded-full bg-white/20 text-sm">✕</button>
+      </div>
+      <form onsubmit="saveTask(event)" class="p-5 space-y-3">
+        <input type="hidden" id="task-edit-id" />
+        <input id="task-title-input" type="text" required placeholder="일정 제목" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="task-date-input" type="date" required class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm" />
+          <input id="task-time-input" type="time" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="task-category-input" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm font-semibold">
+            <option value="업무">💼 업무</option>
+            <option value="제출">📤 제출</option>
+            <option value="파트일정">👥 파트일정</option>
+            <option value="개인 일정">📅 개인 일정</option>
+            <option value="개인 할 일" selected>✅ 개인 할 일</option>
+            <option value="생활주기">🔄 생활주기</option>
+          </select>
+          <select id="task-remind-input" class="rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm font-semibold">
+            <option value="0">정시 알림</option>
+            <option value="5">5분 전</option>
+            <option value="10">10분 전</option>
+            <option value="30">30분 전</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 프로필 설정 모달 -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-gray-900 w-full max-w-sm rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-800 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">내 프로필</h3>
+        <button type="button" onclick="closeProfileModal()" class="text-sm font-bold text-gray-400">✕</button>
+      </div>
+      <div class="flex flex-col items-center gap-3">
+        <div id="modal-profile-avatar" class="w-20 h-20 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold text-2xl overflow-hidden border-2 border-indigo-200 dark:border-indigo-700">✓</div>
+        <div class="flex items-center gap-2">
+          <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-200 dark:border-indigo-800">
+            사진 선택
+            <input id="profile-photo-input" type="file" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden" />
+          </label>
+          <button type="button" onclick="resetProfilePhoto()" class="px-3 py-1.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">기본 아이콘</button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-gray-600 dark:text-gray-300 mb-1">이름</label>
+        <input id="profile-name-input" type="text" maxlength="20" placeholder="이름을 입력하세요" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm" />
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeProfileModal()" class="px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold">취소</button>
+        <button type="button" onclick="saveProfile()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 백업 모달 -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
+    <div class="bg-white dark:bg-gray-900 w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">💾 클라우드 동기화 URL</h3>
+        <button type="button" onclick="closeBackupModal()" class="text-sm font-bold text-gray-400">✕</button>
+      </div>
+      <input id="cloud-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs" />
+      <div class="flex justify-end gap-2">
+        <button type="button" onclick="closeBackupModal()" class="px-3.5 py-2 rounded-xl bg-gray-100 text-xs font-bold">닫기</button>
+        <button type="button" onclick="saveCloudUrl()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🎨 STYLE & FONT 설정 모달 -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+    <div class="bg-white dark:bg-gray-900 w-full max-w-md rounded-3xl shadow-2xl border border-gray-200 dark:border-gray-800 p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">⚙️ 설정 · STYLE &amp; FONT</h3>
+        <button type="button" onclick="closeSettingsModal()" class="text-sm font-bold text-gray-400">✕</button>
+      </div>
+
+      <div class="space-y-3 rounded-2xl border border-gray-100 dark:border-gray-800 p-3.5">
+        <p class="text-[11px] font-extrabold tracking-wider text-gray-400 uppercase">STYLE</p>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold shrink-0">포인트 색</span>
+          <div id="accent-swatch-list" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold">모드</span>
+          <div class="inline-flex rounded-xl bg-gray-100 dark:bg-gray-800 p-0.5 text-xs font-bold">
+            <button type="button" id="style-mode-light" onclick="setThemeDark(false)" class="px-3 py-1 rounded-lg">라이트</button>
+            <button type="button" id="style-mode-dark" onclick="setThemeDark(true)" class="px-3 py-1 rounded-lg">다크</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-bold">배경</span>
+          <div class="inline-flex gap-1 text-xs font-bold">
+            <button type="button" data-bg="dots" onclick="setBgPattern('dots')" class="style-bg-btn px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700">도트</button>
+            <button type="button" data-bg="grid" onclick="setBgPattern('grid')" class="style-bg-btn px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700">모눈</button>
+            <button type="button" data-bg="gingham" onclick="setBgPattern('gingham')" class="style-bg-btn px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700">깅엄 체크</button>
+            <button type="button" data-bg="none" onclick="setBgPattern('none')" class="style-bg-btn px-2.5 py-1 rounded-xl border border-gray-200 dark:border-gray-700">없음</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-2xl border border-gray-100 dark:border-gray-800 p-3.5">
+        <p class="text-[11px] font-extrabold tracking-wider text-gray-400 uppercase">FONT</p>
+        <div class="flex items-center gap-2">
+          <select id="font-family-select" onchange="setFontFamily(this.value)" class="flex-1 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-xs font-bold">
+            <option value="system">기본 고딕 (Apple SD Gothic / Pretendard)</option>
+            <option value="serif">명조 감성 (Noto Serif KR)</option>
+            <option value="rounded">둥근 감성 (NanumSquareRound)</option>
+            <option value="custom">사용자 글꼴 파일</option>
+          </select>
+          <label class="cursor-pointer px-3 py-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs font-bold shrink-0">
+            글꼴 파일 추가
+            <input type="file" accept=".ttf,.otf,.woff,.woff2" onchange="handleCustomFontUpload(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span>글자 크기</span>
+            <span id="font-size-label" class="tabular-nums text-indigo-600">15px</span>
+          </div>
+          <input id="font-size-slider" type="range" min="13" max="19" value="15" oninput="setFontSize(this.value)" class="w-full accent-indigo-600" />
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">완료</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-gray-900 text-white text-xs font-bold shadow-lg"></div>
+
+  <script>
+    const STORAGE_KEY = 'smart_life_v5_state';
+    const AUTO_SYNC_DELAY_MS = 2000;
+    const AUTO_LOCK_MS = 3 * 60 * 1000;
+
+    function formatDateStr(d) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+    function addDaysToDateStr(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return formatDateStr(dt);
+    }
+    function diffDaysFromToday(targetDateStr) {
+      const [ty, tm, td] = todayStr.split('-').map(Number);
+      const [y, m, d] = targetDateStr.split('-').map(Number);
+      return Math.round((new Date(y, m - 1, d).getTime() - new Date(ty, tm - 1, td).getTime()) / 86400000);
+    }
+
+    const todayStr = formatDateStr(new Date());
+    const yesterdayStr = addDaysToDateStr(todayStr, -1);
+    const CATEGORIES = ['업무', '제출', '파트일정', '개인 일정', '개인 할 일', '생활주기'];
+    const CATEGORY_META = {
+      '업무': { icon: '💼', badge: 'bg-sky-100 text-sky-700', dot: 'bg-sky-500' },
+      '제출': { icon: '📤', badge: 'bg-rose-100 text-rose-700', dot: 'bg-rose-500' },
+      '파트일정': { icon: '👥', badge: 'bg-amber-100 text-amber-800', dot: 'bg-amber-500' },
+      '개인 일정': { icon: '📅', badge: 'bg-indigo-100 text-indigo-700', dot: 'bg-indigo-500' },
+      '개인 할 일': { icon: '✅', badge: 'bg-emerald-100 text-emerald-700', dot: 'bg-emerald-500' },
+      '생활주기': { icon: '🔄', badge: 'bg-teal-100 text-teal-700', dot: 'bg-teal-500' }
+    };
+    const SPECIAL_DAYS = { '2026-12-25': { label: '크리스마스', isHoliday: true } };
+
+    const defaultState = {
+      points: 120,
+      dark: false,
+      blindMode: false,
+      profileName: 'YIRE',
+      profilePhoto: '',
+      accentColor: '#5244E3',
+      bgPattern: 'none',
+      fontFamily: 'system',
+      fontSize: 15,
+      customFontData: '',
+      viewMode: window.innerWidth >= 1024 ? 'pc' : window.innerWidth >= 768 ? 'ipad' : 'mobile',
+      carryoverCollapsed: false,
+      pomodoroCollapsed: true,
+      groupByCategory: true,
+      selectedCategoryFilter: '전체',
+      currentMonth: todayStr.slice(0, 7),
+      quickMemo: '',
+      cloudUrl: '',
+      lockPin: '',
+      autoLockEnabled: true,
+      decorImages: [],
+      tasks: [
+        { id: 't1', title: '거래처 견적서 검토', date: yesterdayStr, time: '10:00', category: '업무', remindMin: 0, urgent: true, completed: false },
+        { id: 't2', title: '주간 업무 보고서 제출', date: todayStr, time: '16:00', category: '제출', remindMin: 10, urgent: false, completed: false }
+      ],
+      routines: [
+        { id: 'r1', title: '아침 물 한 잔 마시기' },
+        { id: 'r2', title: '영양제 챙겨 먹기' }
+      ],
+      routineLogs: {},
+      cycles: [
+        { id: 'c1', title: '손톱 깎기', cycleDays: 10, lastDoneDate: addDaysToDateStr(todayStr, -11) }
+      ],
+      expenses: [],
+      goals: [{ id: 'g1', title: '매일 물 1.5L 마시기', done: false }]
+    };
+
+    let state = loadState();
+    let selectedDate = state.selectedDate || todayStr;
+    let activeTab = 'calendar';
+    let pomoSeconds = 25 * 60;
+    let pomoTimer = null;
+    let calendarSearchQuery = '';
+    let autoSyncTimer = null;
+    let isAutoSyncing = false;
+    let hasPendingSync = false;
+    let idleLockTimer = null;
+    let isScreenLocked = false;
+    let isResettingPin = false;
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch { return { ...defaultState }; }
+    }
+    function saveState(opts = {}) {
+      state.selectedDate = selectedDate;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (opts.sync !== false && state.cloudUrl) {
+        clearTimeout(autoSyncTimer);
+        autoSyncTimer = setTimeout(() => syncCloud({ silent: true }), AUTO_SYNC_DELAY_MS);
+      }
+    }
+
+    function updateLockOverlayUi() {
+      const overlay = document.getElementById('lock-screen-overlay');
+      overlay.classList.toggle('hidden', !isScreenLocked);
+      overlay.classList.toggle('flex', isScreenLocked);
+      document.body.classList.toggle('screen-locked', isScreenLocked);
+      document.getElementById('lock-submit-btn').textContent = (isResettingPin || !state.lockPin) ? '비밀번호 저장' : '잠금 해제';
+    }
+    function lockScreenNow() { isResettingPin = false; isScreenLocked = true; updateLockOverlayUi(); }
+    function openPinResetModal() { isResettingPin = true; isScreenLocked = true; updateLockOverlayUi(); }
+    function submitLockPin(e) {
+      e.preventDefault();
+      const input = document.getElementById('lock-pin-input');
+      const pin = input.value.trim();
+      if (pin.length < 4) { showToast('4자리 이상 입력하세요.'); return; }
+      if (isResettingPin || !state.lockPin) {
+        state.lockPin = pin; saveState({ sync: false }); isResettingPin = false; isScreenLocked = false; input.value = ''; updateLockOverlayUi(); resetIdleLockTimer(); return;
+      }
+      if (pin === state.lockPin) { isScreenLocked = false; input.value = ''; updateLockOverlayUi(); resetIdleLockTimer(); }
+      else { input.value = ''; showToast('비밀번호가 일치하지 않습니다.'); }
+    }
+    function toggleAutoLockEnabled() { state.autoLockEnabled = !state.autoLockEnabled; saveState({ sync: false }); resetIdleLockTimer(); }
+    function resetIdleLockTimer() {
+      clearTimeout(idleLockTimer);
+      if (!state.autoLockEnabled || isScreenLocked || !state.lockPin) return;
+      idleLockTimer = setTimeout(lockScreenNow, AUTO_LOCK_MS);
+    }
+
+    function handleDecorImagesUpload(e) {
+      const files = Array.from(e.target.files || []);
+      files.forEach((f) => {
+        const r = new FileReader();
+        r.onload = () => {
+          state.decorImages.unshift({ id: 'img_' + Date.now() + Math.random(), src: String(r.result || '') });
+          state.decorImages = state.decorImages.slice(0, 8);
+          saveState({ sync: false });
+          renderDecorImages();
+        };
+        r.readAsDataURL(f);
+      });
+      e.target.value = '';
+    }
+    function clearDecorImages() { state.decorImages = []; saveState({ sync: false }); renderDecorImages(); }
+    function deleteDecorImage(id) { state.decorImages = state.decorImages.filter((x) => x.id !== id); saveState({ sync: false }); renderDecorImages(); }
+    function renderDecorImages() {
+      const g = document.getElementById('decor-images-grid');
+      if (!g) return;
+      if (!state.decorImages.length) {
+        g.innerHTML = `<div class="col-span-2 sm:col-span-4 h-20 rounded-2xl border-2 border-dashed border-gray-200 flex items-center justify-center text-xs text-gray-400">+ 이미지 첨부</div>`;
+        return;
+      }
+      g.innerHTML = state.decorImages.map((d) => `<div class="relative h-24 rounded-2xl overflow-hidden border"><img src="${d.src}" class="w-full h-full object-cover" /><button type="button" onclick="deleteDecorImage('${d.id}')" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-[10px]">✕</button></div>`).join('');
+    }
+
+    function toggleBlindMode() { state.blindMode = !state.blindMode; document.body.classList.toggle('blind-active', state.blindMode); saveState({ sync: false }); }
+    function toggleDarkMode() { setThemeDark(!state.dark); }
+    function setThemeDark(isDark) {
+      state.dark = Boolean(isDark);
+      document.documentElement.classList.toggle('dark', state.dark);
+      syncSettingsModalUi();
+      saveState({ sync: false });
+    }
+
+    const ACCENT_SWATCHES = ['#5244E3', '#ec8ca3', '#e04f67', '#e79a62', '#eab32b', '#8ab87a', '#6ea8dc', '#9b87d6', '#9b6642', '#8f1d32'];
+    function setAccentColor(hex) {
+      state.accentColor = hex || '#5244E3';
+      document.documentElement.style.setProperty('--accent-color', state.accentColor);
+      document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${state.accentColor} 12%, transparent)`);
+      document.documentElement.style.setProperty('--accent-border', `color-mix(in srgb, ${state.accentColor} 32%, transparent)`);
+      syncSettingsModalUi();
+      saveState({ sync: false });
+    }
+    function setBgPattern(pat) {
+      state.bgPattern = ['dots', 'grid', 'gingham', 'none'].includes(pat) ? pat : 'none';
+      ['dots', 'grid', 'gingham'].forEach((k) => document.body.classList.toggle(`bg-pattern-${k}`, state.bgPattern === k));
+      syncSettingsModalUi();
+      saveState({ sync: false });
+    }
+    function applyCustomFontStyle() {
+      let styleTag = document.getElementById('custom-uploaded-font-style');
+      if (!styleTag) {
+        styleTag = document.createElement('style');
+        styleTag.id = 'custom-uploaded-font-style';
+        document.head.appendChild(styleTag);
+      }
+      styleTag.textContent = state.customFontData
+        ? `@font-face { font-family: 'UserUploadedFont'; src: url('${state.customFontData}'); }`
+        : '';
+    }
+    function setFontFamily(key) {
+      state.fontFamily = key || 'system';
+      applyCustomFontStyle();
+      const map = {
+        system: '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif',
+        serif: '"Noto Serif KR", Georgia, serif',
+        rounded: '"NanumSquareRound", -apple-system, sans-serif',
+        custom: state.customFontData ? '"UserUploadedFont", sans-serif' : '-apple-system, sans-serif'
+      };
+      document.body.style.fontFamily = map[state.fontFamily] || map.system;
+      syncSettingsModalUi();
+      saveState({ sync: false });
+    }
+    function handleCustomFontUpload(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.customFontData = String(reader.result || '');
+        setFontFamily('custom');
+        showToast('글꼴 파일이 적용되었습니다.');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+    function setFontSize(px) {
+      const size = Math.min(19, Math.max(13, Number(px || 15)));
+      state.fontSize = size;
+      document.body.style.fontSize = `${size}px`;
+      syncSettingsModalUi();
+      saveState({ sync: false });
+    }
+    function syncSettingsModalUi() {
+      const swatchWrap = document.getElementById('accent-swatch-list');
+      if (swatchWrap) {
+        swatchWrap.innerHTML = ACCENT_SWATCHES.map((hex) => {
+          const active = (state.accentColor || '').toLowerCase() === hex.toLowerCase();
+          return `<button type="button" onclick="setAccentColor('${hex}')" style="background:${hex}" class="w-5 h-5 rounded-full ${active ? 'ring-2 ring-offset-2 ring-gray-900 dark:ring-white' : 'border border-black/10'}"></button>`;
+        }).join('') + `<input type="color" value="${escapeHtml(state.accentColor || '#5244E3')}" oninput="setAccentColor(this.value)" class="w-6 h-6 rounded-full cursor-pointer border-0 bg-transparent p-0" title="직접 선택" />`;
+      }
+      const lightBtn = document.getElementById('style-mode-light');
+      const darkBtn = document.getElementById('style-mode-dark');
+      if (lightBtn && darkBtn) {
+        lightBtn.className = !state.dark ? 'px-3 py-1 rounded-lg bg-indigo-600 text-white' : 'px-3 py-1 rounded-lg text-gray-500';
+        darkBtn.className = state.dark ? 'px-3 py-1 rounded-lg bg-indigo-600 text-white' : 'px-3 py-1 rounded-lg text-gray-500';
+      }
+      document.querySelectorAll('.style-bg-btn').forEach((b) => {
+        const active = b.getAttribute('data-bg') === (state.bgPattern || 'none');
+        b.className = `style-bg-btn px-2.5 py-1 rounded-xl border text-xs font-bold ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'border-gray-200 dark:border-gray-700'}`;
+      });
+      const fontSel = document.getElementById('font-family-select');
+      if (fontSel) fontSel.value = state.fontFamily || 'system';
+      const szSlider = document.getElementById('font-size-slider');
+      const szLabel = document.getElementById('font-size-label');
+      if (szSlider) szSlider.value = String(state.fontSize ?? 15);
+      if (szLabel) szLabel.textContent = `${state.fontSize ?? 15}px`;
+    }
+    function openSettingsModal() {
+      syncSettingsModalUi();
+      const m = document.getElementById('settings-modal');
+      m?.classList.remove('hidden');
+      m?.classList.add('flex');
+    }
+    function closeSettingsModal() {
+      const m = document.getElementById('settings-modal');
+      m?.classList.add('hidden');
+      m?.classList.remove('flex');
+    }
+    function applySavedStyleSettings() {
+      document.documentElement.classList.toggle('dark', Boolean(state.dark));
+      setAccentColor(state.accentColor || '#5244E3');
+      setBgPattern(state.bgPattern || 'none');
+      setFontFamily(state.fontFamily || 'system');
+      setFontSize(state.fontSize ?? 15);
+    }
+    function toggleHeaderTools() { openSettingsModal(); }
+    function updateDeviceOrientation() {
+      const isIpad = state.viewMode === 'ipad';
+      const isMobile = state.viewMode === 'mobile';
+      document.body.classList.toggle('ipad-landscape', isIpad && window.innerWidth > window.innerHeight && window.innerWidth >= 900);
+      document.body.classList.toggle('mobile-landscape', isMobile && window.innerWidth > window.innerHeight && window.innerHeight <= 540);
+    }
+    function switchTab(tabName) {
+      activeTab = tabName || 'calendar';
+      const grid = document.getElementById('dashboard-grid');
+      const rightStack = document.getElementById('pc-right-stack');
+      const isSplit = (state.viewMode === 'pc' || state.viewMode === 'ipad') && activeTab === 'calendar';
+      grid?.classList.toggle('pc-split-active', isSplit);
+      ['calendar', 'routine', 'memo', 'expense', 'goals', 'stats'].forEach((t) => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (!sec) return;
+        if (isSplit && ['calendar', 'routine', 'memo', 'expense', 'goals'].includes(t)) sec.classList.remove('hidden');
+        else sec.classList.toggle('hidden', t !== activeTab);
+      });
+      rightStack?.classList.toggle('hidden', !(isSplit || ['routine', 'memo', 'expense', 'goals'].includes(activeTab)));
+      document.querySelectorAll('.sidebar-tab-btn').forEach((b) => {
+        const active = b.getAttribute('data-tab') === activeTab;
+        b.className = active
+          ? 'sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-indigo-600 text-white text-left'
+          : 'sidebar-tab-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 text-left';
+      });
+      document.querySelectorAll('.mnav-btn').forEach((b) => {
+        const active = b.getAttribute('data-mnav') === activeTab;
+        b.className = active
+          ? 'mnav-btn flex flex-col items-center py-1 px-2 text-indigo-600 text-[11px] font-bold'
+          : 'mnav-btn flex flex-col items-center py-1 px-2 text-gray-500 text-[11px] font-semibold';
+      });
+    }
+    function setViewMode(mode) {
+      const valid = ['pc', 'ipad', 'mobile', 'widget'].includes(mode) ? mode : 'pc';
+      state.viewMode = valid;
+      document.body.classList.toggle('pc-dashboard-mode', valid === 'pc');
+      document.body.classList.toggle('ipad-dashboard-mode', valid === 'ipad');
+      document.body.classList.toggle('mobile-clean-header', valid === 'mobile');
+      document.body.classList.toggle('widget-preview-mode', valid === 'widget');
+      updateDeviceOrientation();
+      ['pc', 'ipad', 'mobile', 'widget'].forEach((k) => {
+        const b = document.getElementById(`view-${k}-btn`);
+        if (b) b.className = k === valid ? 'py-1.5 rounded-lg bg-indigo-600 text-white' : 'py-1.5 rounded-lg bg-gray-100 dark:bg-gray-800';
+        document.querySelectorAll(`[data-mview="${k}"]`).forEach((mb) => {
+          mb.className = k === valid ? 'py-1 rounded-lg bg-indigo-600 text-white' : 'py-1 rounded-lg bg-gray-100 dark:bg-gray-800';
+        });
+      });
+      switchTab(activeTab);
+      renderCalendar();
+      saveState({ sync: false });
+    }
+    function togglePomodoroSection(forceOpen = false) {
+      state.pomodoroCollapsed = forceOpen ? false : !state.pomodoroCollapsed;
+      const drawer = document.getElementById('pomodoro-drawer');
+      const isOpen = !state.pomodoroCollapsed;
+      document.body.classList.toggle('pomo-drawer-open', isOpen);
+      drawer?.classList.toggle('drawer-open', isOpen);
+      drawer?.classList.toggle('drawer-closed', !isOpen);
+    }
+    function changeMonth(delta) {
+      const [y, m] = state.currentMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      state.currentMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      saveState({ sync: false });
+      renderCalendar();
+    }
+    function goToday() {
+      selectedDate = todayStr;
+      state.currentMonth = todayStr.slice(0, 7);
+      saveState({ sync: false });
+      renderAll();
+    }
+    function onCalendarSearch(v) {
+      calendarSearchQuery = (v || '').trim().toLowerCase();
+      renderCalendar();
+      renderDayTasks();
+    }
+    function setCategoryFilter(cat) {
+      state.selectedCategoryFilter = cat;
+      saveState({ sync: false });
+      renderCalendar();
+      renderDayTasks();
+    }
+    function toggleGroupByCategory() {
+      state.groupByCategory = !state.groupByCategory;
+      saveState({ sync: false });
+      renderDayTasks();
+    }
+    function renderCalendar() {
+      const [y, m] = state.currentMonth.split('-').map(Number);
+      const titleEl = document.getElementById('cal-month-title');
+      const gridEl = document.getElementById('calendar-grid');
+      if (!titleEl || !gridEl) return;
+      titleEl.textContent = `${y}년 ${m}월`;
+      const isPc = state.viewMode === 'pc' || state.viewMode === 'ipad';
+      document.getElementById('pc-cal-search-wrap')?.classList.toggle('hidden', !isPc);
+      const filterBar = document.getElementById('pc-cal-filter-bar');
+      if (filterBar) {
+        filterBar.classList.toggle('hidden', !isPc);
+        if (isPc) {
+          filterBar.innerHTML = ['전체', ...CATEGORIES, '긴급'].map((cat) => `<button type="button" onclick="setCategoryFilter('${cat}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${state.selectedCategoryFilter === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}">${cat === '긴급' ? '🚨 긴급' : cat}</button>`).join('');
+        }
+      }
+      const firstDay = new Date(y, m - 1, 1).getDay();
+      const lastDate = new Date(y, m, 0).getDate();
+      const pad = (n) => String(n).padStart(2, '0');
+      const cells = [];
+      for (let i = 0; i < firstDay; i++) cells.push(`<div class="${isPc ? 'calendar-cell-pc rounded-2xl bg-gray-50/60 dark:bg-gray-800/30' : 'calendar-cell'}"></div>`);
+      for (let day = 1; day <= lastDate; day++) {
+        const dateStr = `${y}-${pad(m)}-${pad(day)}`;
+        const dayTasks = state.tasks.filter((t) => t.date === dateStr);
+        const isSelected = dateStr === selectedDate;
+        const isToday = dateStr === todayStr;
+        const special = SPECIAL_DAYS[dateStr];
+        if (isPc) {
+          cells.push(`<div onclick="selectedDate='${dateStr}';renderAll();" ondblclick="openTaskModal('${dateStr}');" class="calendar-cell-pc cursor-pointer rounded-2xl border p-1.5 flex flex-col gap-1 overflow-hidden ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-500/20' : 'border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900'}"><div class="flex items-center justify-between"><span class="${isToday ? 'w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-extrabold' : 'text-xs font-bold'}">${day}</span>${special ? `<span class="text-[9px] font-bold text-rose-500 truncate">${escapeHtml(special.label)}</span>` : ''}</div><div class="space-y-0.5 overflow-hidden">${dayTasks.slice(0, 3).map((t) => `<div onclick="event.stopPropagation();openTaskModal('${dateStr}','${t.id}');" class="truncate text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${CATEGORY_META[t.category]?.badge || 'bg-gray-100 text-gray-700'} ${t.completed ? 'line-through opacity-55' : ''}">${escapeHtml(t.title)}</div>`).join('')}</div></div>`);
+        } else {
+          cells.push(`<div onclick="selectedDate='${dateStr}';renderAll();" class="calendar-cell cursor-pointer rounded-xl flex flex-col items-center justify-center"><span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${isToday ? 'bg-gray-900 text-white' : isSelected ? 'bg-indigo-100 text-indigo-700 ring-1 ring-indigo-500' : ''}">${day}</span><div class="flex gap-1 mt-0.5">${dayTasks.slice(0, 4).map((t) => `<span class="w-1.5 h-1.5 rounded-full ${t.completed ? 'bg-gray-300' : CATEGORY_META[t.category]?.dot || 'bg-indigo-500'}"></span>`).join('')}</div></div>`);
+        }
+      }
+      gridEl.className = isPc ? 'grid grid-cols-7 gap-1.5' : 'grid grid-cols-7 gap-y-0.5';
+      gridEl.innerHTML = cells.join('');
+    }
+    function addQuickTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('quick-task-input');
+      const cat = document.getElementById('quick-task-category').value;
+      if (!input.value.trim()) return;
+      state.tasks.push({ id: 't_' + Date.now(), title: input.value.trim(), date: selectedDate, time: '', category: cat, remindMin: 0, urgent: false, completed: false });
+      input.value = '';
+      saveState();
+      renderAll();
+    }
+    function toggleTaskComplete(id) {
+      const t = state.tasks.find((x) => x.id === id);
+      if (!t) return;
+      t.completed = !t.completed;
+      state.points += t.completed ? 10 : -10;
+      saveState();
+      renderAll();
+    }
+    function renderDayTasks() {
+      const heading = document.getElementById('selected-day-heading');
+      const listEl = document.getElementById('day-tasks-list');
+      if (!heading || !listEl) return;
+      heading.textContent = `${selectedDate} 일정 · 체크리스트`;
+      let items = state.tasks.filter((t) => t.date === selectedDate);
+      if (state.selectedCategoryFilter && state.selectedCategoryFilter !== '전체') {
+        items = state.selectedCategoryFilter === '긴급' ? items.filter((t) => t.urgent) : items.filter((t) => t.category === state.selectedCategoryFilter);
+      }
+      if (calendarSearchQuery) items = items.filter((t) => (t.title || '').toLowerCase().includes(calendarSearchQuery));
+      if (document.getElementById('hide-completed-check')?.checked) items = items.filter((t) => !t.completed);
+      const all = state.tasks.filter((t) => t.date === selectedDate);
+      const done = all.filter((t) => t.completed).length;
+      const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+      const prog = document.getElementById('selected-day-progress');
+      const bar = document.getElementById('selected-day-progress-bar');
+      if (prog) prog.textContent = `${done}/${all.length} (${pct}%)`;
+      if (bar) bar.style.width = `${pct}%`;
+      const filterBar = document.getElementById('category-filter-bar');
+      if (filterBar) {
+        filterBar.innerHTML = ['전체', ...CATEGORIES, '긴급'].map((cat) => `<button type="button" onclick="setCategoryFilter('${cat}')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${state.selectedCategoryFilter === cat ? 'bg-indigo-600 text-white' : 'bg-gray-100 dark:bg-gray-800'}">${cat === '긴급' ? '🚨 긴급' : cat}</button>`).join('');
+      }
+      listEl.innerHTML = items.length ? items.map((t) => `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border border-gray-100 dark:border-gray-800"><label class="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer"><input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleTaskComplete('${t.id}')" class="w-4 h-4 rounded text-indigo-600" /><span class="text-sm font-semibold truncate ${t.completed ? 'line-through text-gray-400' : ''}">${escapeHtml(t.title)}</span></label><button type="button" onclick="openTaskModal('${t.date}','${t.id}')" class="text-xs text-indigo-600 font-bold">수정</button></div>`).join('') : `<p class="text-xs text-gray-400 py-4 text-center">할 일이 없습니다.</p>`;
+    }
+    function openTaskModal(dateStr = selectedDate, taskId = null) {
+      document.getElementById('task-edit-id').value = taskId || '';
+      const t = taskId ? state.tasks.find((x) => x.id === taskId) : null;
+      document.getElementById('task-modal-title').textContent = t ? '일정 수정' : '일정 추가';
+      document.getElementById('task-title-input').value = t?.title || '';
+      document.getElementById('task-date-input').value = t?.date || dateStr || selectedDate;
+      document.getElementById('task-time-input').value = t?.time || '';
+      document.getElementById('task-category-input').value = t?.category || '개인 할 일';
+      document.getElementById('task-remind-input').value = String(t?.remindMin || 0);
+      document.getElementById('task-urgent-input').checked = Boolean(t?.urgent);
+      const m = document.getElementById('task-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeTaskModal() {
+      const m = document.getElementById('task-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function saveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('task-edit-id').value;
+      const payload = {
+        title: document.getElementById('task-title-input').value.trim(),
+        date: document.getElementById('task-date-input').value,
+        time: document.getElementById('task-time-input').value,
+        category: document.getElementById('task-category-input').value,
+        remindMin: Number(document.getElementById('task-remind-input').value || 0),
+        urgent: document.getElementById('task-urgent-input').checked
+      };
+      if (id) { const t = state.tasks.find((x) => x.id === id); if (t) Object.assign(t, payload); }
+      else state.tasks.push({ id: 't_' + Date.now(), ...payload, completed: false });
+      selectedDate = payload.date; state.currentMonth = payload.date.slice(0, 7);
+      saveState(); closeTaskModal(); renderAll();
+    }
+    function deleteCurrentTask() {
+      const id = document.getElementById('task-edit-id').value;
+      state.tasks = state.tasks.filter((x) => x.id !== id);
+      saveState(); closeTaskModal(); renderAll();
+    }
+
+    function carryoverAllToToday() { state.tasks.forEach((t) => { if (!t.completed && t.date < todayStr) t.date = todayStr; }); saveState(); renderAll(); }
+    function toggleCarryoverList() { state.carryoverCollapsed = !state.carryoverCollapsed; renderCarryoverSection(); }
+    function renderCarryoverSection() {
+      const items = state.tasks.filter((t) => !t.completed && t.date < todayStr);
+      document.getElementById('carryover-count-badge').textContent = String(items.length);
+      document.getElementById('carryover-summary-text').textContent = items.length ? `미완료 할 일이 ${items.length}건 있습니다.` : '미완료 할 일이 없습니다.';
+      document.getElementById('carryover-list-box').classList.toggle('hidden', state.carryoverCollapsed || items.length === 0);
+      document.getElementById('carryover-toggle-label').textContent = state.carryoverCollapsed ? '펼치기 ▾' : '접기 ▴';
+      document.getElementById('carryover-items-container').innerHTML = items.map((t) => `<div onclick="t.date='${todayStr}';saveState();renderAll();" class="cursor-pointer px-3 py-2 rounded-xl bg-white border border-amber-200 text-xs font-bold">${escapeHtml(t.title)} (${t.date})</div>`).join('');
+    }
+
+    function addRoutine(e) { e.preventDefault(); const i = document.getElementById('new-routine-input'); if (!i.value.trim()) return; state.routines.push({ id: 'r_' + Date.now(), title: i.value.trim() }); i.value = ''; saveState(); renderRoutines(); }
+    function toggleRoutineCheck(id) { if (!state.routineLogs[selectedDate]) state.routineLogs[selectedDate] = {}; state.routineLogs[selectedDate][id] = !state.routineLogs[selectedDate][id]; saveState(); renderRoutines(); }
+    function renderRoutines() {
+      const log = state.routineLogs[selectedDate] || {};
+      const done = state.routines.filter((r) => log[r.id]).length;
+      document.getElementById('routine-progress-badge').textContent = `${done}/${state.routines.length}`;
+      document.getElementById('routine-progress-bar').style.width = `${state.routines.length ? Math.round((done / state.routines.length) * 100) : 0}%`;
+      document.getElementById('routine-list').innerHTML = state.routines.map((r) => `<label class="flex items-center gap-2 px-3 py-2 rounded-xl bg-gray-50 dark:bg-gray-800 text-xs font-semibold cursor-pointer"><input type="checkbox" ${log[r.id] ? 'checked' : ''} onchange="toggleRoutineCheck('${r.id}')" /><span>${escapeHtml(r.title)}</span></label>`).join('');
+    }
+
+    function saveQuickMemo() { state.quickMemo = document.getElementById('quick-memo-area').value; saveState(); }
+    function addCycleItem(e) { e.preventDefault(); const t = document.getElementById('cycle-title-input'); const d = document.getElementById('cycle-days-input'); state.cycles.unshift({ id: 'c_' + Date.now(), title: t.value.trim(), cycleDays: Number(d.value || 14), lastDoneDate: todayStr }); t.value = ''; saveState(); renderCycles(); }
+    function renderCycles() {
+      document.getElementById('cycle-total-badge').textContent = `${state.cycles.length}건`;
+      document.getElementById('cycle-list').innerHTML = state.cycles.map((c) => `<div class="p-2.5 rounded-xl bg-gray-50 dark:bg-gray-800 text-xs font-bold">${escapeHtml(c.title)} · ${c.cycleDays}일 주기</div>`).join('');
+    }
+    function addExpense(e) { e.preventDefault(); const t = document.getElementById('expense-title'); const a = document.getElementById('expense-amount'); state.expenses.unshift({ id: 'e_' + Date.now(), title: t.value.trim(), amount: Number(a.value || 0), date: selectedDate }); t.value = ''; a.value = ''; saveState(); renderExpenses(); }
+    function renderExpenses() {
+      const sum = state.expenses.reduce((acc, cur) => acc + Number(cur.amount || 0), 0);
+      document.getElementById('expense-total-label').textContent = `${sum.toLocaleString()}원`;
+      document.getElementById('expense-list').innerHTML = state.expenses.map((ex) => `<div class="flex justify-between text-xs py-1.5 px-3 rounded-xl bg-gray-50 dark:bg-gray-800"><span class="blind-target">${escapeHtml(ex.title)}</span><span class="blind-target font-bold text-rose-600">-${Number(ex.amount).toLocaleString()}원</span></div>`).join('');
+    }
+    function addGoal() { const i = document.getElementById('new-goal-input'); if (!i.value.trim()) return; state.goals.push({ id: 'g_' + Date.now(), title: i.value.trim(), done: false }); i.value = ''; saveState(); renderGoals(); }
+    function toggleGoal(id) { const g = state.goals.find((x) => x.id === id); if (g) { g.done = !g.done; saveState(); renderGoals(); } }
+    function renderGoals() { document.getElementById('goals-list').innerHTML = state.goals.map((g) => `<label class="flex items-center gap-2 text-xs p-2 rounded-xl bg-gray-50 dark:bg-gray-800"><input type="checkbox" ${g.done ? 'checked' : ''} onchange="toggleGoal('${g.id}')" /><span class="blind-target ${g.done ? 'line-through opacity-50' : ''}">${escapeHtml(g.title)}</span></label>`).join(''); }
+
+    function togglePomodoro() {
+      const btn = document.getElementById('pomo-start-btn');
+      if (pomoTimer) { clearInterval(pomoTimer); pomoTimer = null; btn.textContent = '▶ 시작'; }
+      else { btn.textContent = '⏸'; pomoTimer = setInterval(() => { if (pomoSeconds > 0) { pomoSeconds--; const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0'); const s = String(pomoSeconds % 60).padStart(2, '0'); document.getElementById('pomo-display').textContent = `${m}:${s}`; document.getElementById('pomo-nav-clock').textContent = `${m}:${s}`; } }, 1000); }
+    }
+    function resetPomodoro() { clearInterval(pomoTimer); pomoTimer = null; pomoSeconds = 1500; document.getElementById('pomo-display').textContent = '25:00'; document.getElementById('pomo-nav-clock').textContent = '25:00'; document.getElementById('pomo-start-btn').textContent = '▶ 시작'; }
+
+    function openBackupModal() { document.getElementById('cloud-url-input').value = state.cloudUrl || ''; const m = document.getElementById('backup-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeBackupModal() { const m = document.getElementById('backup-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function saveCloudUrl() { state.cloudUrl = document.getElementById('cloud-url-input').value.trim(); saveState({ sync: false }); closeBackupModal(); showToast('저장 완료'); }
+
+    let draftProfilePhoto = '';
+    function renderAvatarElement(el, name, photo) {
+      if (!el) return;
+      if (photo) {
+        el.innerHTML = `<img src="${photo}" alt="${escapeHtml(name || '프로필')}" class="w-full h-full object-cover" />`;
+      } else {
+        const initial = (name || 'Y').trim().charAt(0).toUpperCase() || '✓';
+        el.textContent = initial;
+      }
+    }
+    function renderProfile() {
+      const name = (state.profileName || 'YIRE').trim() || 'YIRE';
+      const photo = state.profilePhoto || '';
+      ['sidebar-profile-name', 'header-profile-name'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = name;
+      });
+      ['sidebar-profile-avatar', 'header-profile-avatar'].forEach((id) => {
+        renderAvatarElement(document.getElementById(id), name, photo);
+      });
+    }
+    function openProfileModal() {
+      draftProfilePhoto = state.profilePhoto || '';
+      const nameInput = document.getElementById('profile-name-input');
+      if (nameInput) nameInput.value = state.profileName || 'YIRE';
+      renderAvatarElement(document.getElementById('modal-profile-avatar'), nameInput?.value || 'YIRE', draftProfilePhoto);
+      const m = document.getElementById('profile-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeProfileModal() {
+      const m = document.getElementById('profile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function handleProfilePhotoUpload(e) {
+      const file = e.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        draftProfilePhoto = String(reader.result || '');
+        const name = document.getElementById('profile-name-input')?.value || state.profileName || 'YIRE';
+        renderAvatarElement(document.getElementById('modal-profile-avatar'), name, draftProfilePhoto);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+    function resetProfilePhoto() {
+      draftProfilePhoto = '';
+      const name = document.getElementById('profile-name-input')?.value || state.profileName || 'YIRE';
+      renderAvatarElement(document.getElementById('modal-profile-avatar'), name, '');
+    }
+    function saveProfile() {
+      const nameInput = document.getElementById('profile-name-input');
+      state.profileName = (nameInput?.value || '').trim() || 'YIRE';
+      state.profilePhoto = draftProfilePhoto || '';
+      saveState();
+      renderProfile();
+      closeProfileModal();
+      showToast('프로필이 저장되었습니다.');
+    }
+
+    async function syncCloud(opts = {}) {
+      if (!state.cloudUrl) { if (!opts.silent) openBackupModal(); return; }
+      if (isAutoSyncing) { hasPendingSync = true; return; }
+      isAutoSyncing = true;
+      try { await fetch(state.cloudUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ state }) }); if (!opts.silent) showToast('동기화 완료'); }
+      finally { isAutoSyncing = false; if (hasPendingSync) { hasPendingSync = false; saveState(); } }
+    }
+
+    function renderAll() {
+      document.getElementById('sidebar-points-badge').textContent = `🌱 ${state.points}P`;
+      renderProfile(); renderDecorImages(); renderCarryoverSection(); renderCalendar(); renderDayTasks(); renderRoutines(); renderCycles(); renderExpenses(); renderGoals();
+    }
+
+    ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) => window.addEventListener(evt, resetIdleLockTimer, { passive: true }));
+    window.addEventListener('DOMContentLoaded', () => {
+      applySavedStyleSettings();
+      document.body.classList.toggle('blind-active', Boolean(state.blindMode));
+      document.getElementById('quick-memo-area').value = state.quickMemo || '';
+      setViewMode(state.viewMode || 'pc');
+      updateLockOverlayUi();
+      resetIdleLockTimer();
+      renderAll();
+    });
+  </script>
+</body>
+</html>s
