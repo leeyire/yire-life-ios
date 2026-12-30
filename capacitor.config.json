@@ -1,5 +1,10 @@
 {
   "appId": "com.yire.life",
   "appName": "YIRE Life",
-  "webDir": "www"
+  "webDir": "www",
+  "server": {
+    "url": "https://01-yire-life-calendar.leeyire96.workers.dev/",
+    "cleartext": false,
+    "allowNavigation": ["01-yire-life-calendar.leeyire96.workers.dev"]
+  }
 }
